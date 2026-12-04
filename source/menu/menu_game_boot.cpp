@@ -104,6 +104,25 @@ void CMenu::_launchShutdown()
 
 void CMenu::_launch(const dir_discHdr *hdr)
 {
+	/* Music plugin: play the song or playlist in WiiFlow's background music player and stay in
+	   WiiFlow. _launchPlugin() returns for it, and falling through the rest of _launch() hits the
+	   "launch failed" exit at the bottom, which dropped back to the Wii Menu. */
+	if(hdr->type == TYPE_PLUGIN)
+	{
+		const char *dol = m_plugin.GetDolName(hdr->settings[0]);
+		if(dol != NULL && strcasecmp(dol, "music") == 0)
+		{
+			int romsPartition = m_plugin.GetRomPartition(m_plugin.GetPluginPosition(hdr->settings[0]));
+			if(romsPartition < 0)
+				romsPartition = m_cfg.getInt(PLUGIN_DOMAIN, "partition", 0);
+			currentPartition = romsPartition;
+			dir_discHdr musicHdr;
+			memcpy(&musicHdr, hdr, sizeof(dir_discHdr));
+			_launchPlugin(&musicHdr);
+			return;
+		}
+	}
+
 	dir_discHdr launchHdr;
 	memcpy(&launchHdr, hdr, sizeof(dir_discHdr));
 	m_gameList.clear();// we no longer need entire gamelist now that we got the header that we need.
